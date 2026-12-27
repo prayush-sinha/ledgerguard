@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerGuard — Double-Entry Payment Ledger &amp; Ops Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main workspace</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="20" height="18" rx="4" stroke="currentColor" stroke-width="2" />
+            <path d="M7 9H17M7 13H13M7 17H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="17" cy="15.5" r="2.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">LedgerGuard</h1>
+            <span class="env-badge" id="db-mode-badge">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="db-mode-text">Connecting...</span>
+            </span>
+          </div>
+          <p class="brand-subtitle">Idempotent Double-Entry Ledger · Ordered Locking · Transactional Outbox · AI Dispute Triage</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="btn-refresh-all">
+          Refresh State
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-seed-demo">
+          Seed Demo Scenario
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="invariants-banner" aria-label="Live Financial Invariants Audit">
+    <div class="invariants-inner">
+      <div class="invariants-header">
+        <div class="invariants-title-group">
+          <h2 class="section-eyebrow">Live Financial Invariants Audit</h2>
+          <span class="timestamp-pill" id="invariants-timestamp">Awaiting telemetry</span>
+        </div>
+        <div class="invariants-balances" id="invariants-balances">
+          <span class="balance-chip">User Float: --</span>
+          <span class="balance-chip">Treasury Contra: --</span>
+        </div>
+      </div>
+
+      <div class="invariants-grid" id="invariants-grid">
+        <div class="invariant-card" id="inv-zerosum">
+          <span class="invariant-label">Zero-Sum Ledger</span>
+          <strong class="invariant-value" id="val-zerosum">--</strong>
+          <span class="invariant-meta">SUM(DEBIT) == SUM(CREDIT)</span>
+        </div>
+        <div class="invariant-card" id="inv-reconcile">
+          <span class="invariant-label">Accounts Reconciled</span>
+          <strong class="invariant-value" id="val-reconcile">--</strong>
+          <span class="invariant-meta">balances == ledger sum</span>
+        </div>
+        <div class="invariant-card" id="inv-negative">
+          <span class="invariant-label">Negative User Accounts</span>
+          <strong class="invariant-value mono" id="val-negative">--</strong>
+          <span class="invariant-meta">Must remain 0</span>
+        </div>
+        <div class="invariant-card" id="inv-unbalanced">
+          <span class="invariant-label">Unbalanced Tx</span>
+          <strong class="invariant-value mono" id="val-unbalanced">--</strong>
+          <span class="invariant-meta">Deferred trigger guard</span>
+        </div>
+        <div class="invariant-card" id="inv-currency">
+          <span class="invariant-label">Currency Mismatches</span>
+          <strong class="invariant-value mono" id="val-currency">--</strong>
+          <span class="invariant-meta">Entry vs Tx currency</span>
+        </div>
+        <div class="invariant-card" id="inv-counts">
+          <span class="invariant-label">Ledger Volume</span>
+          <strong class="invariant-value mono" id="val-counts">--</strong>
+          <span class="invariant-meta">Accts / Tx / Entries</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main-content" class="workspace">
+    <nav class="tabs-bar" role="tablist" aria-label="Operations Console Workspaces">
+      <button type="button" class="tab-btn is-active" role="tab" id="tab-accounts" aria-selected="true" aria-controls="panel-accounts" tabindex="0">
+        1. Accounts &amp; Transfers
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-stress" aria-selected="false" aria-controls="panel-stress" tabindex="-1">
+        2. Concurrency &amp; Idempotency Sim
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-outbox" aria-selected="false" aria-controls="panel-outbox" tabindex="-1">
+        3. Outbox, DLQ &amp; Webhooks
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-disputes" aria-selected="false" aria-controls="panel-disputes" tabindex="-1">
+        4. AI Dispute Triage
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-graph" aria-selected="false" aria-controls="panel-graph" tabindex="-1">
+        5. Architecture Graph
+      </button>
+    </nav>
+
+    <!-- PANEL 1: ACCOUNTS & ATOMIC TRANSFERS -->
+    <section id="panel-accounts" class="tab-panel" role="tabpanel" aria-labelledby="tab-accounts">
+      <div class="grid-two-col">
+        <!-- Left column: Account creation, funding, transfer -->
+        <div class="stack-lg">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Create User Account</h2>
+                <p class="card-desc">Optional initial balance enters atomically via <code>SYSTEM_TREASURY</code> contra-account.</p>
+              </div>
+            </div>
+            <form id="form-create-account" class="form-grid">
+              <div class="field field-span-2">
+                <label for="acct-owner">Owner Name</label>
+                <input id="acct-owner" name="ownerName" type="text" required maxlength="120" placeholder="e.g. Aarav Retail Merchant" />
+              </div>
+              <div class="field">
+                <label for="acct-currency">Currency (ISO-4217)</label>
+                <select id="acct-currency" name="currency">
+                  <option value="INR">INR</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="acct-initial">Initial Balance (optional)</label>
+                <input id="acct-initial" name="initialBalance" type="text" inputmode="decimal" placeholder="10000.00" />
+              </div>
+              <div class="form-actions field-span-2">
+                <button type="submit" class="btn btn-primary" id="btn-create-account">Create Account</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Fund Account (Treasury Mint)</h2>
+                <p class="card-desc">Debits <code>SYSTEM_TREASURY_&lt;CCY&gt;</code> and credits target user account in exact <code>NUMERIC(20,4)</code>.</p>
+              </div>
+            </div>
+            <form id="form-fund-account" class="form-grid">
+              <div class="field field-span-2">
+                <label for="fund-account-id">Target User Account</label>
+                <select id="fund-account-id" name="accountId" required></select>
+              </div>
+              <div class="field">
+                <label for="fund-amount">Amount</label>
+                <input id="fund-amount" name="amount" type="text" inputmode="decimal" required placeholder="2500.00" />
+              </div>
+              <div class="field">
+                <label for="fund-desc">Description</label>
+                <input id="fund-desc" name="description" type="text" maxlength="200" placeholder="Settlement top-up" />
+              </div>
+              <div class="form-actions field-span-2">
+                <button type="submit" class="btn btn-secondary" id="btn-fund-account">Post Funding Entry</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Execute Atomic Idempotent Transfer</h2>
+                <p class="card-desc">Acquires ascending <code>ORDER BY id ASC FOR UPDATE</code> locks and commits double-entry + outbox event.</p>
+              </div>
+            </div>
+            <form id="form-transfer" class="form-grid">
+              <div class="field">
+                <label for="tx-from">From Account (Debit)</label>
+                <select id="tx-from" name="fromAccountId" required></select>
+              </div>
+              <div class="field">
+                <label for="tx-to">To Account (Credit)</label>
+                <select id="tx-to" name="toAccountId" required></select>
+              </div>
+              <div class="field">
+                <label for="tx-amount">Amount</label>
+                <input id="tx-amount" name="amount" type="text" inputmode="decimal" required placeholder="1250.50" />
+              </div>
+              <div class="field">
+                <label for="tx-currency">Currency</label>
+                <select id="tx-currency" name="currency">
+                  <option value="INR">INR</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              </div>
+              <div class="field field-span-2">
+                <label for="tx-idempotency">Idempotency-Key Header</label>
+                <div class="input-with-btn">
+                  <input id="tx-idempotency" name="idempotencyKey" type="text" required maxlength="255" />
+                  <button type="button" class="btn btn-ghost" id="btn-new-idem-key">New Key</button>
+                </div>
+              </div>
+              <div class="field field-span-2">
+                <label for="tx-desc">Description (optional)</label>
+                <input id="tx-desc" name="description" type="text" maxlength="200" placeholder="Invoice #491 payout" />
+              </div>
+              <div class="form-actions field-span-2">
+                <button type="submit" class="btn btn-primary" id="btn-submit-transfer">Execute Transfer</button>
+                <button type="button" class="btn btn-secondary" id="btn-replay-transfer" title="Re-send using the exact same Idempotency-Key">Replay Same Key</button>
+              </div>
+            </form>
+
+            <div class="receipt-box" id="transfer-receipt" hidden>
+              <div class="receipt-header">
+                <strong>Transfer Receipt</strong>
+                <div class="badge-row" id="transfer-receipt-badges"></div>
+              </div>
+              <div id="transfer-receipt-body" class="receipt-body"></div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Right column: Accounts roster, statement inspector, recent transfers -->
+        <div class="stack-lg">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Accounts Roster</h2>
+                <p class="card-desc">Select an account to inspect its append-only double-entry statement.</p>
+              </div>
+              <label class="toggle-inline">
+                <input type="checkbox" id="toggle-include-system" />
+                <span>Show Treasury</span>
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Owner &amp; Account ID</th>
+                    <th>Type</th>
+                    <th>CCY</th>
+                    <th class="num">Balance</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Account Statement Inspector</h2>
+                <p class="card-desc" id="statement-subtitle">Select any account from the roster to load cursor-paginated ledger entries.</p>
+              </div>
+              <button type="button" class="btn btn-ghost" id="btn-statement-next" hidden>Load Older Entries</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Entry ID</th>
+                    <th>Direction</th>
+                    <th class="num">Amount</th>
+                    <th>Tx Type / Status</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="statement-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Transactions &amp; Compensating Reversals</h2>
+                <p class="card-desc">Posted or disputed transfers can be reversed once atomically with flipped entries.</p>
+              </div>
+              <select id="tx-status-filter" aria-label="Filter transactions by status" class="compact-select">
+                <option value="">All Statuses</option>
+                <option value="POSTED">POSTED</option>
+                <option value="DISPUTED">DISPUTED</option>
+                <option value="REVERSED">REVERSED</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Transaction</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th class="num">Amount</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="transactions-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: DISTRIBUTED SYSTEMS STRESS SIMULATORS -->
+    <section id="panel-stress" class="tab-panel" role="tabpanel" aria-labelledby="tab-stress" hidden>
+      <div class="grid-two-col">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">50-Way Concurrent Race Condition Simulator</h2>
+              <p class="card-desc">
+                Fires 50 simultaneous <code>POST /api/transfers</code> calls (25 <code>A → B</code> and 25 <code>B → A</code>, each with a unique <code>Idempotency-Key</code>) via <code>Promise.all</code> to verify deadlock freedom and 100% balance conservation.
+              </p>
+            </div>
+          </div>
+
+          <form id="form-race-sim" class="form-grid">
+            <div class="field">
+              <label for="race-acct-a">Account A</label>
+              <select id="race-acct-a" required></select>
+            </div>
+            <div class="field">
+              <label for="race-acct-b">Account B</label>
+              <select id="race-acct-b" required></select>
+            </div>
+            <div class="field">
+              <label for="race-amount">Amount Per Transfer</label>
+              <input id="race-amount" type="text" inputmode="decimal" value="10.00" required />
+            </div>
+            <div class="field">
+              <label for="race-count">Concurrent Requests (25 A→B / 25 B→A)</label>
+              <input id="race-count" type="number" value="50" min="10" max="100" step="2" required />
+            </div>
+            <div class="form-actions field-span-2">
+              <button type="submit" class="btn btn-primary" id="btn-run-race">Run 50-Way Concurrent Stress Test</button>
+            </div>
+          </form>
+
+          <div class="sim-results" id="race-results" hidden>
+            <div class="metrics-strip" id="race-metrics-strip"></div>
+            <div class="proof-banner" id="race-proof-banner"></div>
+            <div class="log-box" id="race-log-box"></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Idempotency Retry Storm &amp; Key Reuse Mismatch</h2>
+              <p class="card-desc">
+                Tests duplicate suppression under 5 concurrent identical retries (<code>X-Idempotent-Replay: true</code> / <code>409 IN_FLIGHT</code>) and SHA-256 payload mismatch rejection (<code>409 IDEMPOTENCY_KEY_REUSE_MISMATCH</code>).
+              </p>
+            </div>
+          </div>
+
+          <form id="form-storm-sim" class="form-grid">
+            <div class="field">
+              <label for="storm-from">From Account</label>
+              <select id="storm-from" required></select>
+            </div>
+            <div class="field">
+              <label for="storm-to">To Account</label>
+              <select id="storm-to" required></select>
+            </div>
+            <div class="field">
+              <label for="storm-amount">Transfer Amount</label>
+              <input id="storm-amount" type="text" inputmode="decimal" value="25.00" required />
+            </div>
+            <div class="field">
+              <label for="storm-key">Shared Idempotency-Key</label>
+              <div class="input-with-btn">
+                <input id="storm-key" type="text" required />
+                <button type="button" class="btn btn-ghost" id="btn-storm-new-key">Regen</button>
+              </div>
+            </div>
+            <div class="form-actions field-span-2">
+              <button type="submit" class="btn btn-primary" id="btn-run-storm">Fire 5x Concurrent Retry Storm</button>
+              <button type="button" class="btn btn-danger-outline" id="btn-run-mismatch">Test Key Reuse Mismatch (409)</button>
+            </div>
+          </form>
+
+          <div class="sim-results" id="storm-results" hidden>
+            <div class="metrics-strip" id="storm-metrics-strip"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Req #</th>
+                    <th>HTTP Status</th>
+                    <th>Replay Header</th>
+                    <th>Result / Error Code</th>
+                    <th>Tx ID</th>
+                  </tr>
+                </thead>
+                <tbody id="storm-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- PANEL 3: TRANSACTIONAL OUTBOX, DLQ & HMAC RECEIVER -->
+    <section id="panel-outbox" class="tab-panel" role="tabpanel" aria-labelledby="tab-outbox" hidden>
+      <div class="grid-two-col">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Transactional Outbox &amp; Dead-Letter Queue</h2>
+              <p class="card-desc">Events committed atomically alongside ledger postings; delivered via <code>FOR UPDATE SKIP LOCKED</code>.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-process-outbox">Process Pending Outbox</button>
+          </div>
+
+          <div class="outbox-summary" id="outbox-counts-bar">
+            <span class="status-pill pill-warning">PENDING: 0</span>
+            <span class="status-pill pill-success">DELIVERED: 0</span>
+            <span class="status-pill pill-error">DEAD_LETTER: 0</span>
+          </div>
+
+          <div class="toolbar-row">
+            <label for="outbox-status-filter">Filter Status:</label>
+            <select id="outbox-status-filter" class="compact-select">
+              <option value="">All Events</option>
+              <option value="PENDING">PENDING</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="DEAD_LETTER">DEAD_LETTER</option>
+            </select>
+            <span class="muted-note" id="outbox-worker-result"></span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Event Type</th>
+                  <th>Status</th>
+                  <th>Attempts</th>
+                  <th>Last Error / Info</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="outbox-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Demo Merchant Webhook Receiver</h2>
+              <p class="card-desc">Verifies <code>X-LedgerGuard-Signature: sha256=...</code> via <code>crypto.timingSafeEqual</code> and tracks <code>X-Outbox-Event-Id</code> deduplication.</p>
+            </div>
+          </div>
+
+          <div class="receiver-controls">
+            <div class="receiver-mode-banner" id="receiver-mode-banner">Receiver Mode: Loading...</div>
+            <div class="btn-group-wrap">
+              <button type="button" class="btn btn-secondary" id="btn-mode-healthy">Healthy (200 OK)</button>
+              <button type="button" class="btn btn-warning-outline" id="btn-mode-fail3">Fail Next 3 (503)</button>
+              <button type="button" class="btn btn-danger-outline" id="btn-mode-always-fail">Always Fail (500 → DLQ)</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Event ID</th>
+                  <th>Type</th>
+                  <th>HMAC Signature</th>
+                  <th>Deduplication</th>
+                  <th>Received At</th>
+                </tr>
+              </thead>
+              <tbody id="receiver-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- PANEL 4: AI DISPUTE & ANOMALY TRIAGE -->
+    <section id="panel-disputes" class="tab-panel" role="tabpanel" aria-labelledby="tab-disputes" hidden>
+      <div class="grid-two-col">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">AI Dispute &amp; Velocity Anomaly Triage</h2>
+              <p class="card-desc">Extracts SQL velocity signals before calling Claude API (with deterministic rule fallback; zero DB locks held during AI I/O).</p>
+            </div>
+          </div>
+
+          <form id="form-dispute-analyze" class="form-grid">
+            <div class="field field-span-2">
+              <label for="dispute-tx-id">Select Transfer Transaction</label>
+              <select id="dispute-tx-id" required></select>
+            </div>
+            <div class="field field-span-2">
+              <label for="dispute-reason">Customer Dispute Reason</label>
+              <textarea id="dispute-reason" rows="3" required minlength="3" maxlength="500" placeholder="e.g. Unauthorized high-value transfer to a new payee outside normal spending hours"></textarea>
+            </div>
+            <div class="form-actions field-span-2">
+              <button type="submit" class="btn btn-primary" id="btn-analyze-dispute">Run AI Dispute Triage</button>
+            </div>
+          </form>
+
+          <div class="card-sub-section">
+            <h3 class="sub-heading">Triage Resolution Actions</h3>
+            <p class="card-desc">Available once a transaction is in <code>DISPUTED</code> status.</p>
+            <div class="btn-group-wrap">
+              <button type="button" class="btn btn-secondary" id="btn-dispute-deny" disabled>Deny Dispute (DISPUTED → POSTED)</button>
+              <button type="button" class="btn btn-danger-outline" id="btn-dispute-refund" disabled>Approve Refund (Reverse Tx)</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Triage Verdict &amp; Velocity Signals</h2>
+              <p class="card-desc">Structured Zod-validated output + SQL behavioral telemetry for the payer (<code>DEBIT</code>) account.</p>
+            </div>
+          </div>
+
+          <div id="dispute-empty" class="empty-state">
+            Select a transfer transaction and submit a dispute reason to inspect risk score, evidence factors, and velocity signals.
+          </div>
+
+          <div id="dispute-result" hidden>
+            <div class="risk-header">
+              <div>
+                <span class="risk-label-small">Risk Score</span>
+                <div class="risk-score-row">
+                  <strong class="risk-score-num mono" id="dispute-score-num">0</strong>
+                  <span class="muted-note">/ 100</span>
+                </div>
+              </div>
+              <div class="badge-row" id="dispute-badges"></div>
+            </div>
+
+            <div class="risk-bar-track" aria-hidden="true">
+              <div class="risk-bar-fill" id="dispute-risk-bar"></div>
+            </div>
+
+            <div class="triage-block">
+              <h3 class="sub-heading">Customer Explanation</h3>
+              <p id="dispute-explanation" class="explanation-box"></p>
+            </div>
+
+            <div class="triage-block">
+              <h3 class="sub-heading">Evidence Factors</h3>
+              <ul id="dispute-factors" class="factors-list"></ul>
+            </div>
+
+            <div class="triage-block">
+              <h3 class="sub-heading">Payer Velocity Signals (SQL)</h3>
+              <dl id="dispute-signals" class="signals-grid"></dl>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- PANEL 5: ARCHITECTURE KNOWLEDGE GRAPH EXPLORER -->
+    <section id="panel-graph" class="tab-panel" role="tabpanel" aria-labelledby="tab-graph" hidden>
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">/graphify Architecture Knowledge Graph</h2>
+            <p class="card-desc">Interactive community-clustered dependency map showing God Nodes, invariant boundaries, and runtime relationships.</p>
+          </div>
+          <div class="toolbar-row">
+            <select id="graph-edge-filter" aria-label="Filter graph edge type" class="compact-select">
+              <option value="">All Edge Relations</option>
+              <option value="CALLS">CALLS</option>
+              <option value="LOCKS">LOCKS</option>
+              <option value="ENFORCES">ENFORCES</option>
+              <option value="EMITS">EMITS</option>
+              <option value="FALLBACKS_TO">FALLBACKS_TO</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="btn-reload-graph">Reload Graph</button>
+          </div>
+        </div>
+
+        <div class="graph-layout">
+          <div class="graph-canvas-wrap">
+            <svg id="architecture-svg" class="architecture-svg" viewBox="0 0 960 560" role="img" aria-label="LedgerGuard architecture knowledge graph"></svg>
+          </div>
+          <aside class="graph-inspector">
+            <div class="inspector-section">
+              <h3 class="sub-heading">God Nodes</h3>
+              <div id="graph-god-nodes" class="badge-row"></div>
+            </div>
+            <div class="inspector-section">
+              <h3 class="sub-heading">Communities</h3>
+              <ul id="graph-communities" class="community-list"></ul>
+            </div>
+            <div class="inspector-section">
+              <h3 class="sub-heading">Selected Node Inspector</h3>
+              <div id="graph-node-detail" class="node-detail-box">
+                Click any node in the graph to inspect its module path, community, degree, and connected edges.
+              </div>
+            </div>
+          </aside>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>LedgerGuard Ops Console · Self-contained zero-CDN UI · Exact <code>NUMERIC(20,4)</code> accounting</span>
+      <span class="mono" id="footer-health-status">API: Ready</span>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
