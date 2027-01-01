@@ -1,0 +1,407 @@
+/* ============================================================================
+ * LedgerGuard 3-Layer Design Token Architecture
+ *   Layer 1: Primitive Tokens (raw values, never changed per theme)
+ *   Layer 2: Semantic Tokens  (purpose aliases, swapped for Light / Dark themes)
+ *   Layer 3: Component Tokens (per-component bindings referencing Semantic)
+ * Source of truth: public/design-tokens.json (W3C DTCG format)
+ * ============================================================================ */
+
+/* ============================================================================
+ * LAYER 1 — PRIMITIVE TOKENS
+ * ============================================================================ */
+:root {
+  /* Color Primitives */
+  --color-white: #ffffff;
+
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+
+  --color-navy-50: #e0eefb;
+  --color-navy-400: #60a5fa;
+  --color-navy-500: #3b82f6;
+  --color-navy-600: #2563eb;
+  --color-navy-700: #1d4ed8;
+  --color-navy-800: #0f4c81;
+  --color-navy-900: #0a3861;
+  --color-navy-950: #172554;
+
+  --color-blue-100: #dbeafe;
+  --color-blue-300: #93c5fd;
+  --color-blue-900: #1e3a8a;
+
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-green-300: #86efac;
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
+  --color-green-700: #15803d;
+  --color-green-900: #14532d;
+  --color-green-950: #052e16;
+
+  --color-amber-100: #fef3c7;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-700: #a16207;
+  --color-amber-900: #78350f;
+  --color-amber-950: #451a03;
+
+  --color-yellow-300: #fde047;
+  --color-yellow-400: #facc15;
+
+  --color-red-100: #fee2e2;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-700: #b91c1c;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
+
+  /* Data Visualization / Community Palette Primitives */
+  --color-viz-sky-400: #38bdf8;
+  --color-viz-emerald-400: #34d399;
+  --color-viz-amber-400: #fbbf24;
+  --color-viz-pink-400: #f472b6;
+  --color-viz-violet-400: #a78bfa;
+  --color-viz-rose-400: #fb7185;
+
+  /* Typography Primitives */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --font-size-2xs: 0.72rem;
+  --font-size-xs: 0.76rem;
+  --font-size-sm: 0.82rem;
+  --font-size-md: 0.88rem;
+  --font-size-base: 0.9375rem;
+  --font-size-lg: 1.08rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 2rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  --line-height-tight: 1.1;
+  --line-height-base: 1.5;
+
+  --tracking-tight: -0.02em;
+  --tracking-subtle: 0.02em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.06em;
+
+  /* Spatial Rhythm Primitives (4pt / 8pt Scale) */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Layout & Control Size Primitives */
+  --size-target-min: 44px;
+  --size-dot-sm: 8px;
+  --size-swatch: 10px;
+  --size-checkbox: 18px;
+  --size-bar-track: 12px;
+  --size-select-min: 160px;
+  --size-textarea-min: 88px;
+  --size-log-max: 220px;
+  --size-inspector-col: 320px;
+  --size-graph-min: 460px;
+  --size-container-max: 1400px;
+  --offset-offscreen: -9999px;
+
+  /* Border Radius Primitives */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+  --radius-circle: 50%;
+
+  /* Elevation & Focus Primitives */
+  --shadow-light-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-light-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-dark-sm: 0 1px 2px rgba(2, 6, 23, 0.45);
+  --shadow-dark-md: 0 6px 18px rgba(2, 6, 23, 0.6);
+  --ring-light-focus: 0 0 0 3px rgba(15, 76, 129, 0.35);
+  --ring-dark-focus: 0 0 0 3px rgba(96, 165, 250, 0.45);
+
+  /* Motion Primitives */
+  --duration-fast: 0.15s;
+  --duration-normal: 0.25s;
+  --ease-standard: ease;
+  --opacity-disabled: 0.55;
+}
+
+/* ============================================================================
+ * LAYER 2 — SEMANTIC TOKENS (Light Mode Default — Operate Surface WCAG 2.2 AA+)
+ * ============================================================================ */
+:root {
+  /* Surfaces */
+  --bg-primary: var(--color-slate-100);
+  --bg-surface: var(--color-white);
+  --bg-subtle: var(--color-slate-50);
+  --bg-hover: var(--color-slate-200);
+  --bg-elevated: var(--color-slate-900);
+  --bg-elevated-surface: var(--color-slate-800);
+  --bg-terminal: var(--color-slate-900);
+
+  /* Foregrounds */
+  --text-primary: var(--color-slate-900);
+  --text-muted: var(--color-slate-600);
+  --text-inverse: var(--color-slate-50);
+  --text-inverse-muted: var(--color-slate-300);
+  --text-elevated-accent: var(--color-navy-400);
+  --text-terminal: var(--color-slate-200);
+
+  /* Brand & Accent */
+  --accent-primary: var(--color-navy-800);
+  --accent-primary-hover: var(--color-navy-900);
+  --accent-soft: var(--color-navy-50);
+
+  /* Borders */
+  --border-subtle: var(--color-slate-300);
+  --border-strong: var(--color-slate-400);
+  --border-elevated: var(--color-slate-700);
+  --border-elevated-strong: var(--color-slate-600);
+
+  /* Status Palette (Full Quartet: fg, strong, bg, soft-bg, border) */
+  --status-success: var(--color-green-700);
+  --status-success-strong: var(--color-green-900);
+  --status-success-bg: var(--color-green-100);
+  --status-success-bg-soft: var(--color-green-50);
+  --status-success-border: var(--color-green-300);
+  --status-online-dot: var(--color-green-500);
+
+  --status-warning: var(--color-amber-700);
+  --status-warning-strong: var(--color-amber-900);
+  --status-warning-bg: var(--color-amber-100);
+  --status-warning-border: var(--color-amber-300);
+
+  --status-error: var(--color-red-700);
+  --status-error-strong: var(--color-red-900);
+  --status-error-bg: var(--color-red-100);
+  --status-error-border: var(--color-red-300);
+  --status-offline-dot: var(--color-red-500);
+
+  --status-info: var(--color-navy-700);
+  --status-info-strong: var(--color-blue-900);
+  --status-info-bg: var(--color-blue-100);
+  --status-info-border: var(--color-blue-300);
+
+  /* Elevation & Focus */
+  --shadow-sm: var(--shadow-light-sm);
+  --shadow-md: var(--shadow-light-md);
+  --focus-ring: var(--ring-light-focus);
+
+  /* Architecture Graph Semantic Palette */
+  --graph-canvas-bg: var(--color-slate-900);
+  --graph-lane-bg: var(--color-slate-800);
+  --graph-node-bg: var(--color-slate-900);
+  --graph-node-god-bg: var(--color-navy-950);
+  --graph-node-text: var(--color-slate-50);
+  --graph-edge: var(--color-slate-500);
+  --graph-edge-highlight: var(--color-yellow-400);
+  --graph-highlight-text: var(--color-yellow-300);
+  --graph-arrow: var(--color-slate-400);
+  --graph-comm-1: var(--color-viz-sky-400);
+  --graph-comm-2: var(--color-viz-emerald-400);
+  --graph-comm-3: var(--color-viz-amber-400);
+  --graph-comm-4: var(--color-viz-pink-400);
+  --graph-comm-5: var(--color-viz-violet-400);
+  --graph-comm-6: var(--color-viz-rose-400);
+}
+
+/* ============================================================================
+ * LAYER 2 OVERRIDE — DARK MODE (Semantic Swap Only — WCAG 2.2 AA+)
+ * ============================================================================ */
+[data-theme="dark"] {
+  --bg-primary: var(--color-slate-950);
+  --bg-surface: var(--color-slate-900);
+  --bg-subtle: var(--color-slate-800);
+  --bg-hover: var(--color-slate-700);
+  --bg-elevated: var(--color-slate-950);
+  --bg-elevated-surface: var(--color-slate-900);
+  --bg-terminal: var(--color-slate-950);
+
+  --text-primary: var(--color-slate-50);
+  --text-muted: var(--color-slate-300);
+  --text-inverse: var(--color-slate-950);
+  --text-inverse-muted: var(--color-slate-300);
+  --text-elevated-accent: var(--color-navy-400);
+  --text-terminal: var(--color-slate-200);
+
+  --accent-primary: var(--color-navy-400);
+  --accent-primary-hover: var(--color-navy-500);
+  --accent-soft: var(--color-navy-950);
+
+  --border-subtle: var(--color-slate-700);
+  --border-strong: var(--color-slate-500);
+  --border-elevated: var(--color-slate-800);
+  --border-elevated-strong: var(--color-slate-600);
+
+  --status-success: var(--color-green-400);
+  --status-success-strong: var(--color-green-300);
+  --status-success-bg: var(--color-green-950);
+  --status-success-bg-soft: var(--color-green-950);
+  --status-success-border: var(--color-green-700);
+
+  --status-warning: var(--color-amber-400);
+  --status-warning-strong: var(--color-amber-300);
+  --status-warning-bg: var(--color-amber-950);
+  --status-warning-border: var(--color-amber-700);
+
+  --status-error: var(--color-red-400);
+  --status-error-strong: var(--color-red-300);
+  --status-error-bg: var(--color-red-950);
+  --status-error-border: var(--color-red-700);
+
+  --status-info: var(--color-navy-400);
+  --status-info-strong: var(--color-blue-300);
+  --status-info-bg: var(--color-navy-950);
+  --status-info-border: var(--color-navy-700);
+
+  --shadow-sm: var(--shadow-dark-sm);
+  --shadow-md: var(--shadow-dark-md);
+  --focus-ring: var(--ring-dark-focus);
+
+  --graph-canvas-bg: var(--color-slate-950);
+  --graph-lane-bg: var(--color-slate-900);
+  --graph-node-bg: var(--color-slate-950);
+}
+
+/* ============================================================================
+ * LAYER 3 — COMPONENT TOKENS
+ * ============================================================================ */
+:root {
+  /* Topbar & Brand */
+  --topbar-bg: var(--bg-elevated);
+  --topbar-fg: var(--color-slate-50);
+  --topbar-subtitle-fg: var(--text-inverse-muted);
+  --topbar-border: var(--bg-elevated-surface);
+  --brand-mark-bg: var(--bg-elevated-surface);
+  --brand-mark-border: var(--border-elevated);
+  --brand-mark-fg: var(--text-elevated-accent);
+  --brand-mark-size: var(--size-target-min);
+  --env-badge-bg: var(--bg-elevated-surface);
+  --env-badge-border: var(--border-elevated-strong);
+  --env-badge-fg: var(--text-terminal);
+
+  /* Invariants Banner & Cards */
+  --banner-bg: var(--bg-surface);
+  --banner-border: var(--border-subtle);
+  --banner-shadow: var(--shadow-sm);
+  --invariant-card-bg: var(--bg-subtle);
+  --invariant-card-border: var(--border-subtle);
+  --invariant-card-ok-bg: var(--status-success-bg-soft);
+  --invariant-card-ok-border: var(--status-success-border);
+  --invariant-card-fail-bg: var(--status-error-bg);
+  --invariant-card-fail-border: var(--status-error-border);
+
+  /* Toast */
+  --toast-bg: var(--bg-surface);
+  --toast-border: var(--border-subtle);
+  --toast-shadow: var(--shadow-md);
+  --toast-radius: var(--radius-md);
+
+  /* Tabs */
+  --tab-fg: var(--text-muted);
+  --tab-hover-bg: var(--bg-surface);
+  --tab-hover-fg: var(--text-primary);
+  --tab-hover-border: var(--border-subtle);
+  --tab-active-bg: var(--accent-primary);
+  --tab-active-fg: var(--text-inverse);
+  --tab-active-border: var(--accent-primary);
+  --tab-radius: var(--radius-md);
+
+  /* Card */
+  --card-bg: var(--bg-surface);
+  --card-border: var(--border-subtle);
+  --card-padding: var(--space-5);
+  --card-radius: var(--radius-lg);
+  --card-shadow: var(--shadow-sm);
+
+  /* Inputs & Form Controls */
+  --input-bg: var(--bg-surface);
+  --input-fg: var(--text-primary);
+  --input-border: var(--border-strong);
+  --input-radius: var(--radius-sm);
+  --input-min-height: var(--size-target-min);
+  --input-padding-y: var(--space-2-5);
+  --input-padding-x: var(--space-3);
+
+  /* Buttons (Variants & States) */
+  --btn-min-height: var(--size-target-min);
+  --btn-padding-x: var(--space-4);
+  --btn-sm-padding-x: var(--space-3);
+  --btn-radius: var(--radius-sm);
+  --btn-primary-bg: var(--accent-primary);
+  --btn-primary-bg-hover: var(--accent-primary-hover);
+  --btn-primary-fg: var(--text-inverse);
+  --btn-secondary-bg: var(--bg-subtle);
+  --btn-secondary-bg-hover: var(--bg-hover);
+  --btn-secondary-fg: var(--text-primary);
+  --btn-secondary-border: var(--border-strong);
+  --btn-ghost-fg: var(--accent-primary);
+  --btn-ghost-border: var(--border-subtle);
+  --btn-ghost-bg-hover: var(--accent-soft);
+  --btn-danger-bg: var(--bg-surface);
+  --btn-danger-fg: var(--status-error);
+  --btn-danger-border: var(--status-error-border);
+  --btn-danger-bg-hover: var(--status-error-bg);
+  --btn-warning-bg: var(--bg-surface);
+  --btn-warning-fg: var(--status-warning);
+  --btn-warning-border: var(--status-warning-border);
+  --btn-warning-bg-hover: var(--status-warning-bg);
+  --btn-topbar-bg: var(--bg-elevated-surface);
+  --btn-topbar-fg: var(--color-slate-50);
+  --btn-topbar-border: var(--border-elevated-strong);
+  --btn-topbar-bg-hover: var(--border-elevated);
+
+  /* Tables */
+  --table-border: var(--border-subtle);
+  --table-header-bg: var(--bg-subtle);
+  --table-header-fg: var(--text-muted);
+  --table-row-hover-bg: var(--bg-subtle);
+  --table-cell-padding-y: var(--space-2-5);
+  --table-cell-padding-x: var(--space-3);
+
+  /* Pills & Badges */
+  --pill-radius: var(--radius-pill);
+  --pill-neutral-bg: var(--bg-primary);
+  --pill-neutral-fg: var(--text-primary);
+  --pill-neutral-border: var(--border-subtle);
+
+  /* Terminal / Log Box */
+  --log-bg: var(--bg-terminal);
+  --log-fg: var(--text-terminal);
+  --log-radius: var(--radius-sm);
+
+  /* Risk Bar */
+  --risk-track-bg: var(--bg-primary);
+  --risk-track-border: var(--border-subtle);
+  --risk-fill-low: var(--status-success);
+  --risk-fill-medium: var(--status-warning);
+  --risk-fill-high: var(--status-error);
+
+  /* Footer */
+  --footer-bg: var(--bg-surface);
+  --footer-border: var(--border-subtle);
+  --footer-fg: var(--text-muted);
+}

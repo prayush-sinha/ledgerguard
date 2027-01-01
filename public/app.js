@@ -1250,7 +1250,14 @@
   // ---------------------------------------------------------------------------
   // Panel 5: /graphify Architecture Knowledge Graph Explorer
   // ---------------------------------------------------------------------------
-  const COMMUNITY_COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb7185'];
+  const COMMUNITY_COLORS = [
+    'var(--graph-comm-1)',
+    'var(--graph-comm-2)',
+    'var(--graph-comm-3)',
+    'var(--graph-comm-4)',
+    'var(--graph-comm-5)',
+    'var(--graph-comm-6)',
+  ];
 
   async function loadArchitectureGraph() {
     const res = await apiRequest('/api/architecture/graph');
@@ -1334,7 +1341,7 @@
             markerHeight: '6',
             orient: 'auto-start-reverse',
           },
-          [svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: '#94a3b8' })]
+          [svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: 'var(--graph-arrow)' })]
         ),
       ])
     );
@@ -1354,7 +1361,7 @@
           width: cellW - 12,
           height: cellH - 12,
           rx: 12,
-          fill: '#1e293b',
+          fill: 'var(--graph-lane-bg)',
           stroke: meta.color,
           'stroke-opacity': '0.45',
           'stroke-width': '1.5',
@@ -1408,7 +1415,7 @@
           y1: p1.y,
           x2: p2.x,
           y2: p2.y,
-          stroke: isHighlighted ? '#facc15' : '#64748b',
+          stroke: isHighlighted ? 'var(--graph-edge-highlight)' : 'var(--graph-edge)',
           'stroke-width': isHighlighted ? '2.2' : '1.2',
           'stroke-opacity': isHighlighted ? '0.95' : '0.55',
           'marker-end': 'url(#arrow-head)',
@@ -1422,7 +1429,7 @@
             {
               x: (p1.x + p2.x) / 2,
               y: (p1.y + p2.y) / 2 - 4,
-              fill: '#fde047',
+              fill: 'var(--graph-highlight-text)',
               'font-size': '10',
               'font-weight': '700',
               'text-anchor': 'middle',
@@ -1459,8 +1466,8 @@
             width: boxW,
             height: boxH,
             rx: 7,
-            fill: isGod ? '#172554' : '#0f172a',
-            stroke: isSelected ? '#facc15' : pos.color,
+            fill: isGod ? 'var(--graph-node-god-bg)' : 'var(--graph-node-bg)',
+            stroke: isSelected ? 'var(--graph-edge-highlight)' : pos.color,
             'stroke-width': isGod ? '2.5' : '1.5',
           }),
           svgEl(
@@ -1468,7 +1475,7 @@
             {
               x: pos.x,
               y: pos.y + 4,
-              fill: '#f8fafc',
+              fill: 'var(--graph-node-text)',
               'font-size': '11',
               'font-weight': isGod ? '700' : '500',
               'text-anchor': 'middle',
@@ -1811,12 +1818,50 @@
     // Architecture Graph
     document.getElementById('graph-edge-filter').addEventListener('change', renderArchitectureGraph);
     document.getElementById('btn-reload-graph').addEventListener('click', loadArchitectureGraph);
+
+    // Theme Switcher (Layer-2 Semantic Token Swap)
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try {
+          window.localStorage.setItem('ledgerguard.theme', next);
+        } catch {
+          // Ignore storage unavailability in private/sandboxed contexts.
+        }
+      });
+    }
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-pressed', String(isDark));
+      themeBtn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    }
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = window.localStorage.getItem('ledgerguard.theme');
+    } catch {
+      saved = null;
+    }
+    const prefersDark =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(saved === 'dark' || saved === 'light' ? saved : prefersDark ? 'dark' : 'light');
   }
 
   // ---------------------------------------------------------------------------
   // Bootstrap
   // ---------------------------------------------------------------------------
   async function init() {
+    initTheme();
     document.getElementById('tx-idempotency').value = 'tx-' + newUuid();
     document.getElementById('storm-key').value = 'storm-' + newUuid();
     wireTabs();
